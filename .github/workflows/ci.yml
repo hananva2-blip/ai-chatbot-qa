@@ -1,0 +1,92 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"  # nightly run against the real model
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+env:
+  REPORT_URL: https://hananva2-blip.github.io/ai-chatbot-qa
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run ruff==0.17.6 check .
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    outputs:
+      ran: ${{ steps.tests.outcome != 'skipped' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pull requests use the free fake bot; main, nightly and manual runs use Claude when the key is set
+      - name: Choose bot mode
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" = "true" ] && [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "BOT_MODE=real" >> "$GITHUB_ENV"
+          else
+            echo "BOT_MODE=fake" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build images
+        run: docker compose build --quiet
+
+      - name: Run tests
+        id: tests
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: docker compose up --exit-code-from tests
+
+      - name: Collect results
+        if: always() && steps.tests.outcome != 'skipped'
+        run: |
+          docker compose cp tests:/suite/allure-results .
+          docker compose logs bot > bot.log
+          # Bring the trend history over from the published report
+          mkdir -p allure-results/history
+          for f in history history-trend duration-trend categories-trend retry-trend; do
+            curl -sf "$REPORT_URL/history/$f.json" -o "allure-results/history/$f.json" || true
+          done
+          printf 'Bot.mode=%s\nCommit=%s\n' "$BOT_MODE" "${GITHUB_SHA::7}" > allure-results/environment.properties
+
+      - name: Generate Allure report
+        if: always() && steps.tests.outcome != 'skipped'
+        run: npx --yes allure-commandline@2.30.0 generate allure-results -o allure-report --clean
+
+      - name: Upload report
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      - name: Keep the bot log
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bot-log
+          path: bot.log
+
+  deploy-report:
+    needs: test
+    if: always() && needs.test.outputs.ran == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
