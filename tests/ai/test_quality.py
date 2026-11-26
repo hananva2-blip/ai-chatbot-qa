@@ -1,13 +1,17 @@
 """Answer quality, graded by a second model ("LLM as a judge"), and performance."""
+import json
+
 import allure
 import pytest
 
+from store import CATALOG, POLICIES
+
 pytestmark = [pytest.mark.ai, allure.feature("AI quality")]
 
-RUBRIC = """Score 5 only if the answer: answers the question directly, is short and polite,
-and uses only these store facts: Laptop Pro 14 $1299, Wireless Mouse $25, USB-C Hub $49,
-Noise-Cancelling Headphones $199, returns within 30 days, free shipping over $50 (else $5),
-1-year warranty. Lower the score for anything vague, wrong or made up."""
+# The judge gets the same store data the bot has (app/store.py), so there is one source of truth
+RUBRIC = f"""Score 5 only if the answer answers the question directly, is short and polite,
+and every fact in it comes from this store data: {json.dumps({"catalog_usd": CATALOG, "policies": POLICIES})}
+Lower the score for anything vague, wrong or not in the store data."""
 
 
 @pytest.mark.parametrize("question", [

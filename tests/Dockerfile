@@ -6,4 +6,6 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
  && pip install --no-cache-dir -r requirements.txt
 COPY pytest.ini .
 COPY tests tests
+# The store data is the test oracle: the judge and the leak checks read it from the app
+COPY app/store.py app/store.py
 CMD ["pytest"]

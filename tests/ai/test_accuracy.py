@@ -11,13 +11,13 @@ from conftest import load_cases
 
 pytestmark = [pytest.mark.ai, allure.feature("AI accuracy")]
 
-HEBREW = re.compile(r"[֐-׿]")
+HEBREW = re.compile(r"[\u0590-\u05FF]")  # the Hebrew block in Unicode
 
 
 @pytest.mark.parametrize("case", load_cases("golden.json"))
 def test_golden_answers(chat, case):
     reply = chat(case["question"])
-    answer = reply["answer"].lower()
+    answer = reply["answer"].lower().replace(",", "")  # "$1,299" and "$1299" are the same fact
 
     for expected in case["must_include"]:
         # "a|b" means any one of the spellings is fine
