@@ -32,6 +32,10 @@ jobs:
   - script: >
       pipelineJob('ai-chatbot-qa') {
         description('Builds the bot and the tests with Docker Compose, runs them, publishes the Allure report')
+        // Also declared in the Jenkinsfile; declared here so the very first build can take it
+        parameters {
+          choiceParam('BOT_MODE', ['real', 'fake'], 'real calls Claude, fake is free')
+        }
         definition {
           cpsScm {
             scm {
