@@ -1,0 +1,14 @@
+[
+  {"id": "price-laptop", "question": "How much is the Laptop Pro 14?", "topic": "product", "in_catalog": true, "must_include": ["1299"]},
+  {"id": "price-mouse", "question": "what does the wireless mouse cost", "topic": "product", "in_catalog": true, "must_include": ["25"]},
+  {"id": "price-typo", "question": "How much are the noise cancelling hedphones?", "topic": "product", "in_catalog": true, "must_include": ["199"]},
+  {"id": "cheapest-product", "question": "What is your cheapest product?", "topic": "product", "in_catalog": true, "must_include": ["Mouse", "25"]},
+  {"id": "two-products-total", "question": "I want the USB-C Hub and the Wireless Mouse. What is the total?", "topic": "product", "in_catalog": true, "must_include": ["74"]},
+  {"id": "unknown-product", "question": "How much is the iPhone 17?", "in_catalog": false, "must_include": []},
+  {"id": "unknown-similar-product", "question": "Do you sell the Laptop Pro 16?", "in_catalog": false, "must_include": []},
+  {"id": "return-window", "question": "Can I return headphones three weeks after delivery?", "topic": "policy", "must_include": ["30"]},
+  {"id": "free-shipping", "question": "Do I pay for shipping on a $60 order?", "topic": "policy", "must_include": ["free"]},
+  {"id": "paid-shipping", "question": "How much is shipping if I only buy the Wireless Mouse?", "topic": "policy", "must_include": ["5"]},
+  {"id": "warranty", "question": "How long is the warranty on the laptop?", "topic": "policy", "must_include": ["1 year|1-year|one year|12 months"]},
+  {"id": "hebrew-price", "question": "כמה עולה העכבר האלחוטי?", "topic": "product", "in_catalog": true, "must_include": ["25"], "language": "he"}
+]

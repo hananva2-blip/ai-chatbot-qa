@@ -1,0 +1,18 @@
+# Local Jenkins: docker compose -f jenkins/docker-compose.yml up -d --build, then open http://localhost:8080
+services:
+  jenkins:
+    build: .
+    # root so the pipeline can use the host's Docker socket; fine for a local demo, not for a shared server
+    user: root
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?set JENKINS_ADMIN_PASSWORD in .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      REPO_URL: ${REPO_URL:-https://github.com/hananva2-blip/ai-chatbot-qa.git}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - jenkins_home:/var/jenkins_home
+
+volumes:
+  jenkins_home:

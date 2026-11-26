@@ -1,0 +1,5 @@
+pytest==9.2.0
+allure-pytest==2.16.2
+requests==2.34.2
+jsonschema==4.26.0
+anthropic==2.14.0

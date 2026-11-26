@@ -1,0 +1,17 @@
+services:
+  bot:
+    build: ./app
+    environment:
+      BOT_MODE: ${BOT_MODE:-fake}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+  tests:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    depends_on:
+      bot:
+        condition: service_healthy
+    environment:
+      BASE_URL: http://bot:8000
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
