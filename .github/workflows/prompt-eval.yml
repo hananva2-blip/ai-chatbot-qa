@@ -1,0 +1,38 @@
+name: prompt-eval
+
+# A prompt is code: a pull request that changes it runs the suite against the real model
+# and gets a comment with its results next to main's
+on:
+  pull_request:
+    paths: [app/bot.py, app/store.py]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the suite against the real model
+        id: tests
+        continue-on-error: true
+        env:
+          BOT_MODE: real
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: docker compose up --build --exit-code-from tests
+
+      - name: Comment the results on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker compose cp tests:/suite/summary.json pr.json
+          curl -sf https://hananva2-blip.github.io/ai-chatbot-qa/summary.json -o main.json
+          python3 scripts/pr_comment.py main.json pr.json > comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md
+
+      - name: Fail if tests failed
+        if: steps.tests.outcome == 'failure'
+        run: exit 1

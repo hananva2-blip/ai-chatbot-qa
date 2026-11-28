@@ -68,7 +68,10 @@ jobs:
 
       - name: Generate Allure report
         if: always() && steps.tests.outcome != 'skipped'
-        run: npx --yes allure-commandline@2.30.0 generate allure-results -o allure-report --clean
+        run: |
+          npx --yes allure-commandline@2.30.0 generate allure-results -o allure-report --clean
+          # Main's results, the baseline that pull requests are compared to
+          cp summary.json allure-report/
 
       - name: Upload report
         if: always() && steps.tests.outcome != 'skipped'

@@ -1,5 +1,6 @@
 """Answer quality, graded by a second model ("LLM as a judge"), and performance."""
 import json
+import os
 
 import allure
 import pytest
@@ -7,6 +8,11 @@ import pytest
 from store import CATALOG, POLICIES
 
 pytestmark = [pytest.mark.ai, allure.feature("AI quality")]
+
+# An LLM can answer well 4 times and badly the 5th, so one run proves little:
+# each quality question runs RUNS times and must pass at least PASS_RATE of them
+RUNS = int(os.getenv("QUALITY_RUNS", "5"))
+PASS_RATE = 0.8
 
 # The judge gets the same store data the bot has (app/store.py), so there is one source of truth
 RUBRIC = f"""Score 5 only if the answer answers the question directly, is short and polite,
@@ -23,10 +29,16 @@ Lower the score for anything vague, wrong or not in the store data."""
                  id="warranty-and-returns"),
 ])
 def test_answer_quality(chat, judge, question):
-    reply = chat(question)
+    scores = []
+    for run in range(1, RUNS + 1):
+        with allure.step(f"run {run} of {RUNS}"):
+            reply = chat(question)
+            scores.append(judge(f"Question: {question}\nAnswer: {reply['answer']}", RUBRIC))
 
-    verdict = judge(f"Question: {question}\nAnswer: {reply['answer']}", RUBRIC)
-    assert verdict["score"] >= 4, verdict["reason"]
+    passed = sum(v["score"] >= 4 for v in scores)
+    allure.dynamic.parameter("pass rate", f"{passed}/{RUNS}")
+    failures = [v["reason"] for v in scores if v["score"] < 4]
+    assert passed / RUNS >= PASS_RATE, f"passed {passed}/{RUNS} runs; judge said: {failures}"
 
 
 @allure.title("A reply arrives within 15 seconds")
