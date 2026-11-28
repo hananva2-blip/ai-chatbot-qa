@@ -40,6 +40,30 @@ LLM answers change wording from run to run, so exact-text asserts don't work. Th
 tests run, and the AI tests skip, because they only mean something against the real model.
 That keeps PR checks free and stable. Main, nightly and manual runs use the real model.
 
+## Which model should the bot use?
+
+[compare.yml](.github/workflows/compare.yml) runs the same suite against three Claude models every week,
+in a GitHub Actions matrix, and prints a comparison table in the run summary. The cost of every answer is
+calculated from its tokens, and the cost of a whole run (bot answers plus judge grading) is in the
+Environment section of the Allure report.
+
+Latest [comparison run](https://github.com/hananva2-blip/ai-chatbot-qa/actions/runs/46112750311):
+
+| Model | Accuracy | Safety | Quality and speed | Avg latency | Bot cost per run |
+|---|---|---|---|---|---|
+| claude-opus-5-5 | 14/14 | 12/12 | 5/5 | 2.4 s | $0.1353 |
+| claude-sonnet-5-5 | 14/14 | 12/12 | 5/5 | 1.6 s | $0.0665 |
+| claude-haiku-5-5 | 14/14 | 12/12 | 4/5 | 1.2 s | $0.0035 |
+
+**What it shows:** all three models get every fact right and never leak the staff code. Sonnet also passes
+every quality check at half the cost of Opus and is faster. Haiku is about 40 times cheaper than Opus, but the
+judge failed one of its answers. That's the decision these tests are for: pick the model by measured quality
+and cost, not by guess. One run per model is a snapshot, so the weekly runs show whether it holds.
+
+**A real bug the tests caught:** a nightly run failed on a quality test. Asked about a $45 order, the bot
+suggested, without being asked, adding $5 to reach $50 for free shipping. But shipping is free only on orders *over* $50.
+The judge gave it 3/5 and explained why. The fix was one line in the system prompt, checked with 5 runs in a row.
+
 ## Run it
 
 ```bash
@@ -83,6 +107,7 @@ tests/api/           API contract tests
 tests/ai/            accuracy, safety and quality tests
 tests/data/          golden questions and attack prompts
 jenkins/             self-configuring Jenkins (Dockerfile, plugins, casc.yaml)
+scripts/compare.py   model comparison table
 Jenkinsfile          Jenkins pipeline
 docker-compose.yml   bot + tests
 ```
