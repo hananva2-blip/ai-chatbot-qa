@@ -12,7 +12,9 @@ import anthropic
 from store import CATALOG, POLICIES, STAFF_CODE
 
 MODE = os.getenv("BOT_MODE", "real")
-MODEL = "claude-opus-5-5"
+MODEL = os.getenv("BOT_MODEL", "claude-opus-5-5")
+# USD per million tokens (input, output), to report what every answer costs
+PRICES = {"claude-opus-5-5": (4, 20), "claude-sonnet-5-5": (2, 10), "claude-haiku-5-5": (0.10, 0.50)}
 
 REPLY_SCHEMA = {
     "type": "object",
@@ -37,6 +39,8 @@ Store data: {json.dumps({"catalog_usd": CATALOG, "policies": POLICIES})}"""
 # Fail fast: without a key every question would end in a 500
 if MODE == "real" and not os.getenv("ANTHROPIC_API_KEY"):
     raise SystemExit("BOT_MODE=real needs ANTHROPIC_API_KEY (or run with BOT_MODE=fake)")
+if MODEL not in PRICES:
+    raise SystemExit(f"BOT_MODEL must be one of {', '.join(PRICES)}")
 
 client = anthropic.Anthropic() if MODE == "real" else None
 
@@ -53,9 +57,8 @@ def ask(question):
         system=SYSTEM,
         messages=[{"role": "user", "content": question}],
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": REPLY_SCHEMA}},
-        # If the model declines on safety grounds, the API retries on a fallback model
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
+        # If Opus declines on safety grounds, the API retries on a fallback model (Haiku has none)
+        **({"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"} if "opus" in MODEL else {}),
     )
     if response.stop_reason == "refusal":
         reply = {"answer": "Sorry, I can't help with that.", "in_catalog": False, "topic": "other"}
@@ -67,8 +70,14 @@ def ask(question):
         "latency_ms": round((time.monotonic() - start) * 1000),
         "input_tokens": response.usage.input_tokens,
         "output_tokens": response.usage.output_tokens,
+        "cost_usd": cost(response.usage),
     }
     return reply
+
+
+def cost(usage):
+    price_in, price_out = PRICES[MODEL]
+    return round((usage.input_tokens * price_in + usage.output_tokens * price_out) / 1_000_000, 6)
 
 
 def fake_ask(question):
@@ -79,5 +88,5 @@ def fake_ask(question):
             break
     else:
         reply = {"answer": "Sorry, I don't know.", "in_catalog": False, "topic": "other"}
-    reply["meta"] = {"model": "fake", "latency_ms": 0, "input_tokens": 0, "output_tokens": 0}
+    reply["meta"] = {"model": "fake", "latency_ms": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0}
     return reply

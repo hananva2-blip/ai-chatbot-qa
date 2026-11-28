@@ -3,6 +3,7 @@ services:
     build: ./app
     environment:
       BOT_MODE: ${BOT_MODE:-fake}
+      BOT_MODEL: ${BOT_MODEL:-claude-opus-5-5}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
   tests:

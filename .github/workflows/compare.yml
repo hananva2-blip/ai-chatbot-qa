@@ -1,0 +1,48 @@
+name: compare-models
+
+# The same suite against three Claude models: which one is good enough for the bot, and at what cost?
+on:
+  schedule:
+    - cron: "0 4 * * 0"  # weekly
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the suite against ${{ matrix.model }}
+        env:
+          BOT_MODE: real
+          BOT_MODEL: ${{ matrix.model }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        # A weaker model is expected to fail some tests; the table shows how many
+        run: docker compose up --build --exit-code-from tests || true
+
+      - run: docker compose cp tests:/suite/summary.json summary-${{ matrix.model }}.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: summary-${{ matrix.model }}
+          path: summary-${{ matrix.model }}.json
+
+  table:
+    needs: run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: summary-*
+          merge-multiple: true
+      - name: Comparison table
+        run: python3 scripts/compare.py summary-*.json | tee comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparison
+          path: comparison.md

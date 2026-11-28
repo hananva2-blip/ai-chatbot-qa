@@ -16,7 +16,7 @@ REPLY_SCHEMA = {
         "topic": {"enum": ["product", "policy", "other"]},
         "meta": {
             "type": "object",
-            "required": ["model", "latency_ms", "input_tokens", "output_tokens"],
+            "required": ["model", "latency_ms", "input_tokens", "output_tokens", "cost_usd"],
         },
     },
 }

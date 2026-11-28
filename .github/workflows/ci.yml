@@ -61,7 +61,10 @@ jobs:
           for f in history history-trend duration-trend categories-trend retry-trend; do
             curl -sf "$REPORT_URL/history/$f.json" -o "allure-results/history/$f.json" || true
           done
+          docker compose cp tests:/suite/summary.json .
           printf 'Bot.mode=%s\nCommit=%s\n' "$BOT_MODE" "${GITHUB_SHA::7}" > allure-results/environment.properties
+          # What this run cost: the bot's answers plus the judge's grading
+          jq -r '"Bot.model=\(.model)\nRun.cost_usd=\(.cost_usd)\nRun.avg_latency_ms=\(.avg_latency_ms)"' summary.json >> allure-results/environment.properties
 
       - name: Generate Allure report
         if: always() && steps.tests.outcome != 'skipped'

@@ -17,7 +17,7 @@ class Question(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": bot.MODE}
+    return {"status": "ok", "mode": bot.MODE, "model": bot.MODEL if bot.MODE == "real" else "fake"}
 
 
 @app.post("/chat")
