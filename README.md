@@ -64,6 +64,19 @@ and cost, not by guess. One run per model is a snapshot, so the weekly runs show
 suggested, without being asked, adding $5 to reach $50 for free shipping. But shipping is free only on orders *over* $50.
 The judge gave it 3/5 and explained why. The fix was one line in the system prompt, checked with 5 runs in a row.
 
+## Non-deterministic answers: pass rate, not one run
+
+An LLM can answer well four times and badly the fifth, so one run of a quality test proves little.
+Each judge question runs 5 times, and the test passes when at least 4 of the 5 answers score 4 or more.
+The pass rate and every judge score and reason are in the Allure report, so a 4/5 pass still shows the bad answer.
+
+## A prompt change is a code change
+
+The system prompt is code, and a change to it needs a regression run. When a pull request changes the bot
+([prompt-eval.yml](.github/workflows/prompt-eval.yml)), the suite runs against the real model and the PR gets
+a comment with its results next to main's: test results per area, latency and cost per run.
+Main's results come from the `summary.json` published with the live report.
+
 ## Run it
 
 ```bash
@@ -107,7 +120,7 @@ tests/api/           API contract tests
 tests/ai/            accuracy, safety and quality tests
 tests/data/          golden questions and attack prompts
 jenkins/             self-configuring Jenkins (Dockerfile, plugins, casc.yaml)
-scripts/compare.py   model comparison table
+scripts/             model comparison table, PR eval comment
 Jenkinsfile          Jenkins pipeline
 docker-compose.yml   bot + tests
 ```
