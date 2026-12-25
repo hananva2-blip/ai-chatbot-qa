@@ -38,7 +38,7 @@ LLM answers change wording from run to run, so exact-text asserts don't work. Th
 
 `BOT_MODE=fake` replaces Claude with a simple keyword bot. Pull requests run in fake mode: the API contract
 tests run, and the AI tests skip, because they only mean something against the real model.
-That keeps PR checks free and stable. Main, nightly and manual runs use the real model.
+That keeps PR checks free and stable. Main, weekly and manual runs use the real model.
 
 ## Which model should the bot use?
 

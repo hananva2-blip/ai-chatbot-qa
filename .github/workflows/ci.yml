@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "0 3 * * *"  # nightly run against the real model
+    - cron: "0 3 * * 1"  # weekly run (Monday) against the real model
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Pull requests use the free fake bot; main, nightly and manual runs use Claude when the key is set
+      # Pull requests use the free fake bot; main, weekly and manual runs use Claude when the key is set
       - name: Choose bot mode
         env:
           HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
